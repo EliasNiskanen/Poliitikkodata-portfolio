@@ -1,5 +1,7 @@
 # Poliitikkodata – portfolio
 
+![Poliitikkodata](assets/Poliitikkodata-logo.svg)
+
 Staattinen portfoliosivu, joka esittelee Poliitikkodata-projektin: neutraalin tietosivuston
 suomalaisten kansanedustajien julkisesta datasta. Tilanne 18.12.2026.
 
@@ -22,6 +24,17 @@ Sivun osiot:
 | --- | --- |
 | `index.html` | Koko sivu |
 | `style.css` | Ulkoasu: järjestelmäfontit, ei ulkoisia pyyntöjä, ei JavaScriptiä |
+| `assets/` | Poliitikkodatan alustavat logot (SVG) |
+
+## Logot
+
+Poliitikkodatan omat alustavat tunnukset. **Ilme on vielä luonnos ja voi muuttua.**
+Nämä ovat projektin omia merkkejä, eivät puolueiden logoja.
+
+| Logo | Tunnus | Sanamerkki |
+| --- | --- | --- |
+| <img src="assets/Poliitikkodata-logo.svg" alt="Poliitikkodata-logo" width="280"> | <img src="assets/Poliitikkodata-tunnus.svg" alt="Poliitikkodata-tunnus" width="120"> | <img src="assets/Poliitikkodata-sanamerkki.svg" alt="Poliitikkodata-sanamerkki" width="240"> |
+| `assets/Poliitikkodata-logo.svg` | `assets/Poliitikkodata-tunnus.svg` | `assets/Poliitikkodata-sanamerkki.svg` |
 
 ## Esikatselu
 
