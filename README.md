@@ -8,8 +8,9 @@
 
 A neutral information site for voters: parliamentary work, attendance, election
 funding, interests and gifts, and lobbying contacts for all 200 members of the
-Finnish Parliament, collected from official open data, shown the same way for
-everyone and traceable back to the source.
+Finnish Parliament, plus pages for the Government, the registered parties and
+election funding donors. Collected from official open data, shown the same way
+for everyone and traceable back to the source.
 
 **Status:** in development, running as a password-protected demo. Public launch
 before advance voting in the parliamentary elections (7 April 2027).
@@ -38,7 +39,8 @@ before advance voting in the parliamentary elections (7 April 2027).
 > kansanedustajien julkinen data yhdessä paikassa. Kortilla näkyvät
 > eduskuntatyö (äänestykset, läsnäolo, puheenvuorot, aloitteet ja kysymykset),
 > vaalirahoitus, sidonnaisuudet ja lahjat sekä avoimuusrekisterin
-> lobbauskontaktit. Jokaisella luvulla on lähdelinkki ja hakupäivä, puuttuva
+> lobbauskontaktit. Hallituksella, puolueilla ja tukijoilla on omat
+> välilehtensä. Jokaisella luvulla on lähdelinkki ja hakupäivä, puuttuva
 > tieto jätetään pois eikä sitä koskaan keksitä, ja kaikki edustajat lasketaan
 > samalla julkisella kaavalla. Sivusto ei ota poliittisia kantoja eikä päättele
 > mielipiteitä. Henkilötiedot minimoidaan jo keräysvaiheessa. Tietopyynnöt ja
@@ -80,11 +82,13 @@ gaps, never interprets, and lets every number be checked against its source.
   first. The source link goes to the result page on eduskunta.fi, and the matter
   ID links to its handling record.
 - **Attendance** from the "absent" marks in plenary votes, with one formula for
-  everyone: present / (present + absent). Incomplete votes are dropped and
-  counted in the run log.
+  everyone: present / (present + absent). A vote whose rows do not add up to the
+  source's own totals is fetched again, and dropped and counted in the run log if
+  it still does not match.
 - **Speeches, initiatives and questions** for the 2023– term, plus the member's
   own and co-signed initiatives as rows. Rows and counts are built from the same
-  source copy in the same step, so they always match.
+  source copy in the same step, so they always match. Each row shows the proposed
+  resolution, and the full text opens on the card with personal names removed.
 
 ### Overall score 50/25/25
 
@@ -105,8 +109,11 @@ score = (50 × attendance + 25 × speeches percentile + 25 × initiatives and qu
 ### Money and influence
 
 - **Election funding 2023** from VTV's CSV files: declarations and funding rows,
-  plus a front-page summary of company and organisation donors. Private donors'
-  names are never stored.
+  plus a Donors tab: a summary, a searchable list of company and organisation
+  donors, and a page for each. Private donors' names are never stored.
+- **Sole traders are hidden.** A sole trader's business name is often a person's
+  name, so a donor or lobbyist is shown only when the business register or the
+  name itself confirms it is an organisation.
 - **Interests, income and gifts** from each member's own declaration, labelled
   "the member's own declaration, not officially verified". Text mentioning
   family members is removed at collection.
@@ -114,9 +121,25 @@ score = (50 × attendance + 25 × speeches percentile + 25 × initiatives and qu
   contacts to MPs), grouped by organisation. Civil servants are never stored, and
   personal names in the free-text topic descriptions are replaced with
   "[name removed]" before anything is saved.
+
+### Government and parties
+
+- **Government page:** current ministers, and the Government's proposals,
+  reports and economic surveys since April 2023 (945 documents), newest first,
+  with titles in the source's own words. No summaries and no claims about a
+  proposal's status.
+- **Parties page:** all 20 parties in the official party register in
+  alphabetical order. Every party has the same page layout, label and colour:
+  its current MPs, their combined election funding, and links to the party's own
+  programmes.
 - **Economic indicators** (GDP, employment, unemployment, earnings, inflation,
-  Gini, public debt and deficit) from Statistics Finland since 2015. They are
-  never attached to MPs and never used for cause-and-effect claims.
+  Gini, public debt and deficit) from Statistics Finland since 2015, as charts
+  and tables on the Government page. They are never attached to MPs and never
+  used for cause-and-effect claims.
+- **Goals entered by hand, checked by two people.** Government and party goals
+  come from published documents. A row goes live only after two different people
+  have checked it, and AI agents are not allowed to add or check rows. No goals
+  have been entered yet, so those sections are not shown.
 
 ### Openness
 
@@ -147,6 +170,16 @@ Traceability is built into the data model, not left to good habits.
   from the models and runs one SQL query per rule that returns only broken rows.
   It runs at the end of every collection run and exits with an error if anything
   is wrong.
+- **A verification check** (`app.cli verify`) rebuilds the site's tables from
+  the stored source copies in a temporary database and compares them row by row.
+  Each source copy also has a checksum. It does not yet compare against the live
+  source.
+- **Gaps are looked for, not assumed away.** Parliament's old API pages through
+  rows in an unstable order, so some rows repeated and others never arrived. The
+  collectors now avoid paging or merge repeated fetches by row ID, and count
+  missing document numbers. In the December 2026 demo data this brought back all
+  62 votes that had been dropped as incomplete, and about 800 missing initiatives
+  and questions.
 - **Matching by ID, not by guessing.** Wikidata is matched by Parliament's
   person number. Sources that can only be matched by name (VTV, the Transparency
   Register) accept only unambiguous matches; the rest are skipped and counted.
@@ -177,11 +210,11 @@ the project as absolute:
    with no loaded words, hooks or selection, checked by code and approved by a
    human.
 
-**Goals and outcomes side by side.** Planned government and party pages will
-not judge whether a goal was met. They show four separate things, each with its
-own source: the goal in the actor's own words, the official forecast, independent
-assessments (for example VTV, the Economic Policy Council, the Bank of Finland),
-and the actual outcome from statistics. No "met / not met" labels, traffic
+**Goals and outcomes side by side.** The government and party pages do not judge
+whether a goal was met. They are built to show separate things, each with its own
+source: the goal in the actor's own words, the official forecast, and the actual
+outcome from statistics. Independent assessments (for example VTV, the Economic
+Policy Council, the Bank of Finland) are planned. No "met / not met" labels, traffic
 lights or conclusions of our own, and no claims of cause and effect.
 
 ## Data requests and permissions
@@ -199,7 +232,7 @@ anything. Summarised by organisation and outcome:
 | Party offices | Permission to use party logos | **6 yes, 3 pending** | KD, Kokoomus, RKP, Vasemmistoliitto, Keskusta and Vihreät said yes; SDP, PS and Liike Nyt pending. No logos until all agree |
 | Yle, HS, Iltalehti | Election compass 2027 data and licence | **Pending** | Compass answers are copyright-protected and used only with a licence |
 | MTV Uutiset | Election compass 2027 data | **Declined** (16 Dec 2026) | Answers are not shared |
-| Data Protection Ombudsman | Legal basis for processing | **Pending** | If no answer arrives, the basis is assessed and documented in the privacy notice |
+| Data Protection Ombudsman | Legal basis for processing | **No position taken** (18 Dec 2026) | General guidance only: the controller must choose and document the legal basis itself. A written risk assessment and a fuller privacy notice are needed before launch |
 
 Every answer and its conditions are recorded in the project's docs and turned
 into rules in code and design. Decisions that cost money are made by the owner,
@@ -212,7 +245,7 @@ flowchart LR
     GH[GitHub Actions<br/>collection run] --> ING[ingest<br/>own transaction and log row per source]
     ING --> SRC[sources/*.py<br/>one module per source]
     SRC -->|every request| HTTP[http.py<br/>the only fetcher]
-    HTTP -->|robots.txt, User-Agent,<br/>delay, cache| WEB[(Open APIs<br/>Parliament, VTV, Transparency Register,<br/>Wikidata, Statistics Finland)]
+    HTTP -->|robots.txt, User-Agent,<br/>delay, cache| WEB[(Open APIs<br/>Parliament, VTV, Transparency Register,<br/>Wikidata, Statistics Finland,<br/>business register, Valto)]
     SRC --> PRIV[privacy.minimize<br/>filter before saving]
     PRIV --> RAW[(source_records<br/>cleaned source copy)]
     RAW --> FACT[(fact tables<br/>source URL + fetch date)]
@@ -262,16 +295,16 @@ complexity.
 
 Every change also updates the Finnish code comments and docstrings, a change
 list at the top of each file, the README and a running **development log**
-(70+ entries on what was done, decided and why) in the same commit.
+(about 100 entries on what was done, decided and why) in the same commit.
 
 ## Testing and CI
 
 | | |
 |---|---|
-| **Backend** | ~380 pytest tests, ruff (lint and format), required docstrings |
+| **Backend** | 1,370+ pytest tests, ruff (lint and format), required docstrings |
 | **Database** | Alembic migrations applied to an empty database and `alembic check` (models and migrations match); CI also runs the migrations against real PostgreSQL |
-| **Frontend** | ~150 Vitest tests, Oxlint, Prettier, TypeScript strict, production build |
-| **Data** | Quality report after every collection run: no fact without a source |
+| **Frontend** | ~290 Vitest tests, Oxlint, Prettier, TypeScript strict, production build |
+| **Data** | Quality report and verification check: no fact without a source, and the site's tables match the source copies |
 | **Privacy** | Tests that names, addresses and family mentions never reach stored rows or source copies |
 
 ## Tech stack
@@ -280,29 +313,32 @@ list at the top of each file, the README and a running **development log**
 |---|---|
 | **Backend** | Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, httpx |
 | **Database** | SQLite locally, PostgreSQL in production |
-| **Collection** | One polite fetcher, eight source modules, GitHub Actions workflows |
+| **Collection** | One polite fetcher, twelve source modules, GitHub Actions workflows |
 | **Frontend** | React 19, TypeScript strict, Vite, Tailwind CSS 4, TanStack Query, Vitest, Oxlint, Prettier |
 | **Hosting** | Google Cloud Run (API in Docker), Cloudflare Workers (site, `/api` proxy, www redirect, bot contact page) |
-| **Data sources** | Parliament's open data, VTV election funding, Transparency Register, Wikidata, Statistics Finland (StatFin) |
+| **Data sources** | Parliament's open data, VTV election funding, Transparency Register, Wikidata, Statistics Finland (StatFin), Finnish Patent and Registration Office (PRH) business register, Government publication archive (Valto) |
 | **Tooling** | Claude Code with a multi-agent software factory |
 
 ## Status and roadmap
 
 **Done:** MPs, terms and ministerial posts; plenary votes, attendance and voting
 history; speeches, initiatives and questions; the 50/25/25 score; election
-funding 2023 and the donor summary; interests and gifts; lobbying contacts; web
-and social links; economic indicators (backend); methods, privacy and correction
-pages; container, Worker, workflows and the data quality report. Running as a
-password-protected demo.
+funding 2023 and the Donors tab; interests and gifts; lobbying contacts; web and
+social links; Government and Parties tabs; economic indicators; initiative texts;
+methods, privacy and correction page; container, Worker, workflows, the data
+quality report and the verification check. Running as a password-protected demo.
 
 **Next, before launch on 7 April 2027:**
 
 - First production deployment and the nightly collection schedule
-- Moving the Parliament collectors to Parliament's new open data API
-- Licence notes for every source visible on the site
+- A written risk assessment and the legal basis in the privacy notice
+- Moving the Parliament collectors to Parliament's new open data API (support for
+  members and votes is built, not yet in use)
+- Election promises from vaalilupaus.fi in the source's own words (built, not yet
+  collected)
+- Government and party goals, entered and checked by two people
 - Election funding advance declarations 2027 (published from mid-March 2027)
-- Economic view and government pages with goals and outcomes side by side
-- Ministers' interests from the Government, and company data by business ID
+- Ministers' interests from the Government
 
 ## Source code
 
@@ -310,9 +346,9 @@ The code is kept in a private repository while the site is in development. It is
 available for review on request: reach me on
 [LinkedIn](https://www.linkedin.com/in/elias-niskanen-a1337925a/).
 
-In numbers (December 2026): 200+ commits, 30+ merged pull requests, 14 database
-migrations, eight data sources and a development log of over 70 entries, built
-in under three weeks from the first commit (30 November 2026).
+In numbers (22 December 2026): 300+ commits, almost 60 merged pull requests, 20
+database migrations, twelve source modules and a development log of about 100
+entries, built in just over three weeks from the first commit (30 November 2026).
 
 <p align="center">
   <img src="docs/images/poliitikkodata-logo.svg" width="420" alt="Poliitikkodata logo: the mark and the wordmark side by side" />
